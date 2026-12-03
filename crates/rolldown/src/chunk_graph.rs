@@ -271,7 +271,8 @@ impl ChunkGraph {
   /// `add_module_to_chunk` establishes it (it sets `module_to_chunk[m]` and pushes `m` onto
   /// `c.modules` together). Every site that later removes a module from a chunk's `modules` list
   /// preserves it by pairing the removal with one of:
-  ///   - clearing `module_to_chunk[m]` to `None` (unused-runtime sweep, `sweep_unused_runtime_module`);
+  ///   - clearing `module_to_chunk[m]` to `None` (unused-runtime sweep, `sweep_unused_runtime_module`,
+  ///     and `drop_unused_keep_names_runtime`);
   ///   - reassigning `module_to_chunk[m]` to the destination chunk via `add_module_to_chunk`
   ///     (runtime relocation in `ensure_runtime_module_for_order_wraps`, the runtime→target merge,
   ///     and `apply_common_chunk_merges`);

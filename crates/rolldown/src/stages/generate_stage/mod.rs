@@ -134,6 +134,7 @@ mod entry_facades;
 mod finalize_chunk_plan;
 mod finalize_modules;
 mod inline_common_chunks;
+mod keep_names_runtime;
 mod lazy_host_inits;
 mod manual_code_splitting;
 pub mod minify_chunks;
@@ -309,6 +310,10 @@ impl<'a> GenerateStage<'a> {
         self.inline_state.set_file_names(chunk_idx, names);
       }
     });
+
+    // `__name` was recorded before deconflict. Drop it when no call will be emitted.
+    // See internal-docs/linking/reference-needed-symbols/implementation.md.
+    self.drop_unused_keep_names_runtime(&mut chunk_graph, &ast_table, &order_state);
 
     // Pre-resolve paths for external modules to avoid sync JS callbacks during rendering.
     // This eliminates the need for `invoke_sync` which can cause deadlocks (see #7280).

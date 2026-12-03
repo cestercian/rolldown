@@ -90,7 +90,7 @@ impl GenerateStage<'_> {
   /// post-walk-back facts the module finalizer will render from. Conservative by design:
   /// any uncertain case answers `true` (keep the runtime), which is at worst today's
   /// behavior.
-  fn runtime_helpers_still_demanded(&self, runtime_idx: ModuleIdx) -> bool {
+  pub(super) fn runtime_helpers_still_demanded(&self, runtime_idx: ModuleIdx) -> bool {
     let link = &self.link_output;
     let symbol_db = &link.symbol_db;
     for (module_idx, module) in link.module_table.modules.iter_enumerated() {

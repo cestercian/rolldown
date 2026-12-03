@@ -184,7 +184,7 @@ For each `(importer, stmt_info, rec)` triple this pass dispatches on `rec.kind`,
 
 - `HasDummyRecord` → push `__require`. Set on `require(...)` calls without a resolvable target.
 - `NonStaticDynamicImport` → push `__toESM`. For `import(foo)` / `import('a' + 'b')`.
-- `keep_names && KeepNamesType` → push `__name`. The `keepNames` runtime implementation.
+- `keep_names && KeepNamesType` → push `__name`. Provisional. Deconflict has not run, so the scan cannot tell whether the finalizer will emit a call. `drop_unused_keep_names_runtime` (after deconflict, before module finalization) drops the helper when no call will be emitted. See internal-docs/code-splitting/implementation.md ("Unused `__name` helper").
 
 When `safely_merge_cjs_ns_map` has an entry for an importee, its `needs_interop` is authoritative for the `Import` / `WrapKind::Cjs` / non-reexport arm — overriding the per-record `import_record_needs_interop` check. The map records cross-importer agreement that several ESM importers can share one `__toESM` call.
 

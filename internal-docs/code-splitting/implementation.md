@@ -467,6 +467,16 @@ The sweep is **all-or-nothing and conservative**: any remaining demand — or an
 
 **Regression coverage:** `crates/rolldown/tests/rolldown/issues/9374/` (snapshot-asserted: no runtime chunk for a multi-entry star-to-external chain, `minify: false` so vestigial namespace declarations would also surface); issues `6992`, `7115`, `7233`, `7233_chain` cover the same class under `preserveModules` for both ESM and CJS output; `crates/rolldown/tests/rolldown/topics/runtime/sweep_shared_chunk_exec_order/` pins the exec-order re-derivation above (the order of the two imports emitted at the top of `entry_a.js` in `artifacts.snap` is the whole assertion — swapping them means the regression is back).
 
+### Unused `__name` helper (`drop_unused_keep_names_runtime`)
+
+`keepNames` marks every function and class that might need a preserved `.name`, and linking records `RuntimeHelper::Name` for those statements. The finalizer emits `__name` only when deconflict renamed the binding, plus anonymous default exports, which always get `__name(..., "default")`. Two entries whose functions keep their names used to import `rolldown-runtime.js` anyway (#12084).
+
+The sweep above cannot drop this helper. It runs before deconflict, and the cross-chunk links are already committed by the time canonical names exist. `drop_unused_keep_names_runtime` runs immediately after `deconflict_chunk_symbols` and before `finalize_modules`. A chunk keeps the helper when any symbol it owns was renamed and that symbol's module already carries `Name`, or when an included top-level anonymous default export forces the call. Otherwise the pass strips the `__name` import from that chunk. When no chunk still needs it and nothing else demands the runtime, the runtime module is un-included and its chunk is tombstoned the same way as the sweep, except `used_symbol_refs` is already sealed so the pass edits `imports_from_other_chunks` and `static_imports` directly. The runtime module's own helper arrows do not count as demand unless one of them was renamed.
+
+The pass bails out when `keepNames` is off, tree-shaking is off, the runtime is missing or side-effectful, `experimentalInlineCommonChunks` selected a record, or order wrapping itself asks for `__name`.
+
+**Regression coverage:** `crates/rolldown/tests/rolldown/topics/keep_names/unused_runtime_import/` and `unused_runtime_import_fn_decl/` (two entries, no renamed binding, no runtime chunk). Renamed bindings still pull the helper; see the other fixtures under `topics/keep_names/`.
+
 **Why this shape**
 
 Runtime used to be placed by normal bitset grouping and later peeled out when a cycle was detected. That made every optimizer responsible for understanding runtime-host edge cases. Standalone-first flips the default: the initial layout is always cycle-safe, and runtime-specific processing is confined to three final passes — the optional merge into a proven host after chunk optimization, the re-placement and sole-consumer fold, then the unused-runtime sweep once the entry-level-external walk-back has settled what the finalizer will actually emit.

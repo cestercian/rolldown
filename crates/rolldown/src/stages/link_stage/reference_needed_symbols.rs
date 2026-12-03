@@ -443,6 +443,10 @@ impl LinkStage<'_> {
               }
             }
           });
+          // Provisional. Deconflict has not run, so this records `__name` before the finalizer
+          // knows whether any function is actually renamed. `drop_unused_keep_names_runtime`
+          // drops the helper when no call will be emitted.
+          // See internal-docs/linking/reference-needed-symbols/implementation.md.
           if keep_names && stmt_info.meta.intersects(StmtInfoMeta::KeepNamesType) {
             depended_runtime_helper_map.push(RuntimeHelper::Name, stmt_info_idx);
           }
